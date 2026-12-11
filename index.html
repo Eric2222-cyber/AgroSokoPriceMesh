@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>AgroSokoPriceMesh</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    </head>
+    <body style="font-family:sans-serif; max-width:760px; margin:20px auto; background:#f4f7f5; padding:20px;">
+        <h2>AgroSokoPriceMesh - Live Farm-Gate Produce Board</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px;">
+            <input id="crop" placeholder="Crop (e.g. Potatoes)">
+            <input id="town" placeholder="Market (e.g. Wakulima)">
+            <input id="unit" placeholder="Unit (e.g. 50kg Bag)">
+            <input id="price" type="number" placeholder="Price (KES)">
+            <input id="agent" placeholder="Scout Name">
+            <button onclick="submitPrice()">Post Live Price</button>
+        </div>
+        <table border="1" width="100%" cellpadding="8" style="background:white; border-collapse:collapse;">
+            <thead><tr><th>Crop</th><th>Market</th><th>Unit</th><th>Price (KES)</th><th>Scout</th></tr></thead>
+            <tbody id="priceRows"></tbody>
+        </table>
+
+        <script>
+            const SUPABASE_URL = "https://fydilhlnfyfkmbvsearq.supabase.co";
+            const SUPABASE_ANON_KEY = "sb_publishable_BbB6CEHvt05KqzYoVfR5BA_JvaonukY";
+            const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            async function fetchPrices() {
+                const { data } = await db.from("market_prices").select("*").order("created_at", {ascending: false }).limit(25);
+                document.getElementById("priceRows").innerHTML = (data || []).map(r =>
+                    `<tr><td>${r.commodity}</td><td>${r.market_town}</td><td>${r.unit_measure}</td><td>${r.price_kes}</td><td>${r.reported_by}</td></tr>`
+                ).join("");
+              }
+
+              async function submitPrice() {
+                await db.from("market_prices").insert([{
+                    commodity: crop.value,
+                    market_town: town.value,
+                    unit_measure: unit.value,
+                    price_kes: parseFloat(price.value),
+                    reported_by: agent.value
+                }]);
+                fetchPrices();
+              }
+
+              fetchPrices();
+        </script>
+    </body>
+</html>
