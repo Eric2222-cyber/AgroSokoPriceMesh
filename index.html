@@ -102,12 +102,20 @@
                 const price_kes = document.getElementById("price").value.trim();    
                 const reported_by = document.getElementById("scout").value.trim();
                 
-                if (!commodity || !market_town || !unit || !price_kes || !agent_name) {
+                if (!commodity || !market_town || !unit_measure || !price_kes || !reported_by) {
                     alert("Please fill in all 5 fields before posting.");
                     return;
                 }
 
-                await db.from("market_prices").insert([{ commodity, market_town, unit, price_kes, agent_name }]);
+                const { error } = await db
+                .from("market_prices")
+                .insert([{ commodity, market_town, unit_measure, price_kes, reported_by }]);
+
+                if (error) {
+                    alert("Supabase Error: " + error.message);
+                    return;
+                }
+                
                 ["crop", "market", "unit", "price", "scout"].forEach(id => document.getElementById(id).value = "");
                 loadPrices();
             }
