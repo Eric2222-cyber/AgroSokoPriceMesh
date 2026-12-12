@@ -1,49 +1,118 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <meta charset="UTF-8">
-        <title>AgroSokoPriceMesh</title>
-    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="AgroSokoPriceMesh - Live farm-gate procedure price board for Kenyan markets powered by Supabase." />
+        <title>AgroSokoPriceMesh | Live Farm-Gate Procedure Board</title>
+        <link rel="stylesheet" href="style.css" />
+        <script src="https://unpkg.com"></script>
     </head>
-    <body style="font-family:sans-serif; max-width:760px; margin:20px auto; background:#f4f7f5; padding:20px;">
-        <h2>AgroSokoPriceMesh - Live Farm-Gate Produce Board</h2>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px;">
-            <input id="crop" placeholder="Crop (e.g. Potatoes)">
-            <input id="town" placeholder="Market (e.g. Wakulima)">
-            <input id="unit" placeholder="Unit (e.g. 50kg Bag)">
-            <input id="price" type="number" placeholder="Price (KES)">
-            <input id="agent" placeholder="Scout Name">
-            <button onclick="submitPrice()">Post Live Price</button>
-        </div>
-        <table border="1" width="100%" cellpadding="8" style="background:white; border-collapse:collapse;">
-            <thead><tr><th>Crop</th><th>Market</th><th>Unit</th><th>Price (KES)</th><th>Scout</th></tr></thead>
-            <tbody id="priceRows"></tbody>
-        </table>
+    <body>
+        <div class="container">
+            <header>
+                <div>
+                    <h1>AgroSokoPriceMesh</h1>
+                    <p>Live Farm-Gate &amp; Wholesale Product Price Board</p>
+                </div>
+                <span class="badge" id="recordCount">Loading live feed...</span>
+            </header>
 
+            <div class="card">
+                <h2>Post New Market Price</h2>
+                <div clas="form-grid">
+                    <input id="crop" placeholder="Crop (e.g. Potatoes)" />
+                    <input id="market" placeholder="Market (e.g. Wakulima)" />
+                    <input id="unit" placeholder="Unit (e.g. 50kg Bag)" />
+                    <input id="price" type="number" placeholder="Price (KES)" />
+                    <input id="scout" placeholder="Scout Name" />
+                    <button onclick="submitPrice()">+ Post Live Price</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="toolbar">
+                    <h2 style="margin:0;">Latest Market Reports</h2>
+                    <input id="searchInput" class="search-box" onkeyup="filterTable()" placeholder="Search crop or market..." />
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Crop</th>
+                                <th>Market</th>
+                                <th>Unit</th>
+                                <th>Price</th>
+                                <th>Scout</th>
+                            </tr>
+                        </thead>
+                        <tbody id="priceRows">
+                            <tr><td colspan="5" class="empty">Connecting to Supabase...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+            
         <script>
             const SUPABASE_URL = "https://fydilhlnfyfkmbvsearq.supabase.co";
             const SUPABASE_ANON_KEY = "sb_publishable_BbB6CEHvt05KqzYoVfR5BA_JvaonukY";
             const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-            async function fetchPrices() {
-                const { data } = await db.from("market_prices").select("*").order("created_at", {ascending: false }).limit(25);
-                document.getElementById("priceRows").innerHTML = (data || []).map(r =>
-                    `<tr><td>${r.commodity}</td><td>${r.market_town}</td><td>${r.unit_measure}</td><td>${r.price_kes}</td><td>${r.reported_by}</td></tr>`
-                ).join("");
-              }
+            let allRows = [];
 
-              async function submitPrice() {
-                await db.from("market_prices").insert([{
-                    commodity: crop.value,
-                    market_town: town.value,
-                    unit_measure: unit.value,
-                    price_kes: parseFloat(price.value),
-                    reported_by: agent.value
-                }]);
-                fetchPrices();
-              }
+            function renderRows(rows) {
+                const tbody = document.getElementById("priceRows");
+                document.getElementById("recordCount").textContent = `${rows.length} Live Reports`;
+                if (!rows.length) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="empty">No matching produce reports found.</td><tr>`;
+                        return;
+                }
+                tbody.innerHTML = rows.map(r => `
+                <tr>
+                    <td><strong>${r.commodity}</strong></td>
+                    <td>${r.market_town}</td>
+                    <td>${r.unit}</td>
+                    <td><span class="price-pill">KES ${Number(r.price_kes).toLocaleString()}</span></td>
+                    <td>${r.agent_name}</td>
+                </tr>
+                `).join("");
+            }
 
-              fetchPrices();
+            async function loadPrices() {
+                const { data } = await db.from("market_prices").select("*").order("created_at", {ascending: false });
+                allRows = data || [];
+                renderRows(allRows);
+            }
+
+            function filterTable() {
+                const q = document.getElementById("searchInput").value.toLowerCase();
+                const filtered = allRows.filter(r =>
+                    r.commodity.toLowerCase().includes(q) ||
+                    r.market_town.toLowerCase().includes(q) ||
+                    r.agent_name.toLowerCase().includes(q)
+                );
+                renderRows(filtered);
+            }
+
+            async function submitPrice() {
+                const commodity = document.getElementById("crop").value.trim(); 
+                const market_town = document.getElementById("market").value.trim();    
+                const unit = document.getElementById("unit").value.trim();    
+                const price_kes = document.getElementById("price").value.trim();    
+                const agent_name = document.getElementById("scout").value.trim();
+                
+                if (!commodity || !market_town || !unit || !price_kes || !agent_name) {
+                    alert("Please fill in all 5 fields before posting.");
+                    return;
+                }
+
+                await db.from("market_prices").insert([{ commodity, market_town, unit, price_kes, agent_name }]);
+                ["crop", "market", "unit", "price", "scout"].forEach(id => document.getElementById(id).value = "");
+                loadPrices();
+            }
+
+            loadPrices();
         </script>
     </body>
 </html>
