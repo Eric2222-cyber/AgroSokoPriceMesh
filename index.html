@@ -88,9 +88,9 @@
             function filterTable() {
                 const q = document.getElementById("searchInput").value.toLowerCase();
                 const filtered = allRows.filter(r =>
-                    r.commodity.toLowerCase().includes(q) ||
-                    r.market_town.toLowerCase().includes(q) ||
-                    r.agent_name.toLowerCase().includes(q)
+                    (r.commodity || "").toLowerCase().includes(q) ||
+                    (r.market_town || "").toLowerCase().includes(q) ||
+                    (r.reported_by || "").toLowerCase().includes(q)
                 );
                 renderRows(filtered);
             }
@@ -115,7 +115,7 @@
                     alert("Supabase Error: " + error.message);
                     return;
                 }
-                
+
                 ["crop", "market", "unit", "price", "scout"].forEach(id => document.getElementById(id).value = "");
                 loadPrices();
             }
