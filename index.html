@@ -6,7 +6,7 @@
         <meta name="description" content="AgroSokoPriceMesh - Live farm-gate procedure price board for Kenyan markets powered by Supabase." />
         <title>AgroSokoPriceMesh | Live Farm-Gate Procedure Board</title>
         <link rel="stylesheet" href="style.css" />
-        <script src="https://unpkg.com"></script>
+        <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     </head>
     <body>
         <div class="container">
@@ -70,11 +70,11 @@
                 }
                 tbody.innerHTML = rows.map(r => `
                 <tr>
-                    <td><strong>${r.commodity}</strong></td>
-                    <td>${r.market_town}</td>
-                    <td>${r.unit}</td>
-                    <td><span class="price-pill">KES ${Number(r.price_kes).toLocaleString()}</span></td>
-                    <td>${r.agent_name}</td>
+                    <td><strong>${r.commodity || r.crop_name || ""}</strong></td>
+                    <td>${r.market_town || r.market_location || ""}</td>
+                    <td>${r.unit || r.unit_measure || ""}</td>
+                    <td><span class="price-pill">KES ${Number(r.price_kes || r.unit_price_kes || 0).toLocaleString()}</span></td>
+                    <td>${r.agent_name || r.reported_by || r.scout || ""}</td>
                 </tr>
                 `).join("");
             }
@@ -98,9 +98,9 @@
             async function submitPrice() {
                 const commodity = document.getElementById("crop").value.trim(); 
                 const market_town = document.getElementById("market").value.trim();    
-                const unit = document.getElementById("unit").value.trim();    
+                const unit_measure = document.getElementById("unit").value.trim();    
                 const price_kes = document.getElementById("price").value.trim();    
-                const agent_name = document.getElementById("scout").value.trim();
+                const reported_by = document.getElementById("scout").value.trim();
                 
                 if (!commodity || !market_town || !unit || !price_kes || !agent_name) {
                     alert("Please fill in all 5 fields before posting.");
